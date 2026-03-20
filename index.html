@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Football Tournament Bracket</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Goldman:wght@400;700&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gold: #fbbf24;
+            --deep-navy: #020617;
+            --glass-bg: rgba(15, 23, 42, 0.85);
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1e293b 0%, #020617 100%);
+            font-family: 'Inter', sans-serif;
+            color: white;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .font-goldman { font-family: 'Goldman', cursive; }
+
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .bracket-scroll-container {
+            display: flex;
+            gap: 5rem;
+            padding: 4rem;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            min-height: 700px;
+        }
+
+        /* Scrollbar Styling */
+        .bracket-scroll-container::-webkit-scrollbar { height: 8px; }
+        .bracket-scroll-container::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+        .bracket-scroll-container::-webkit-scrollbar-thumb { background: var(--primary-gold); border-radius: 10px; }
+
+        .round {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            flex-shrink: 0;
+            width: 280px;
+        }
+
+        .matchup {
+            display: flex;
+            flex-direction: column;
+            margin: 2rem 0;
+            position: relative;
+        }
+
+        .participant {
+            background: rgba(30, 41, 59, 0.6);
+            border-left: 4px solid #475569;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            cursor: pointer;
+            position: relative;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .participant:hover {
+            background: rgba(51, 65, 85, 0.9);
+            transform: scale(1.03);
+            border-left-color: var(--primary-gold);
+            z-index: 10;
+        }
+
+        .participant.winner {
+            background: linear-gradient(90deg, rgba(251, 191, 36, 0.15) 0%, rgba(30, 41, 59, 0.8) 100%);
+            border-left-color: var(--primary-gold);
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.2);
+        }
+
+        .score-box {
+            background: #0f172a;
+            color: var(--primary-gold);
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            margin-left: 10px;
+        }
+
+        .score-box input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            text-align: center;
+            color: inherit;
+            outline: none;
+            font-family: 'Goldman', cursive;
+        }
+
+        .advance-icon {
+            opacity: 0;
+            transition: opacity 0.3s;
+            color: var(--primary-gold);
+            margin-left: 5px;
+        }
+
+        .participant:hover .advance-icon {
+            opacity: 1;
+        }
+
+        .participant-name-input {
+            width: 70%;
+            border: none;
+            background: transparent;
+            outline: none;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-overflow: ellipsis;
+        }
+
+        /* Champion Box Styling */
+        .champion-box {
+            background: linear-gradient(135deg, #fbbf24 0%, #b45309 100%);
+            box-shadow: 0 0 50px rgba(251, 191, 36, 0.4);
+            border: none;
+            color: #020617;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: pulse-gold 2s infinite;
+            border-radius: 12px;
+        }
+
+        @keyframes pulse-gold {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.05); filter: brightness(1.2); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        .glow-text {
+            text-shadow: 0 0 15px rgba(251, 191, 36, 0.6);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1.5rem;
+            overflow: hidden;
+        }
+
+        .line-numbers {
+            width: 40px;
+            padding: 1.25rem 0;
+            text-align: center;
+            background: rgba(251, 191, 36, 0.05);
+            border-right: 1px solid rgba(251, 191, 36, 0.1);
+            color: var(--primary-gold);
+            font-size: 0.8rem;
+            font-weight: 700;
+            user-select: none;
+            line-height: 1.5rem;
+        }
+
+        #participantsInput {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 1.25rem;
+            color: white;
+            font-size: 1rem;
+            font-weight: 500;
+            line-height: 1.5rem;
+            outline: none;
+            resize: none;
+            white-space: pre;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-[1700px] mx-auto">
+        <!-- Header -->
+        <header class="mb-12 text-center relative">
+            <h1 class="text-5xl md:text-7xl font-bold font-goldman tracking-tighter glow-text text-yellow-500 uppercase italic">
+                Football <span class="text-white">Elite</span>
+            </h1>
+            <p class="text-slate-400 mt-4 tracking-[0.4em] text-xs uppercase font-light italic">Bahan turnamen by Daeng patch</p>
+        </header>
+
+        <!-- Control Panel -->
+        <div class="glass p-8 rounded-[2.5rem] mb-12 border border-white/10 shadow-2xl">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                <div class="lg:col-span-2">
+                    <label class="flex items-center gap-2 text-[10px] font-bold text-yellow-500 uppercase tracking-widest mb-4">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"></path></svg>
+                        Pendaftaran Skuad (Nomor Urut Otomatis)
+                    </label>
+                    <div class="input-wrapper group focus-within:ring-2 focus-within:ring-yellow-500/50">
+                        <div id="lineNumbers" class="line-numbers">1</div>
+                        <textarea id="participantsInput" rows="5" 
+                            oninput="updateLineNumbers()"
+                            onscroll="syncScroll()"
+                            placeholder="Ketik nama tim satu per baris..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="flex flex-col justify-center">
+                    <label class="text-[10px] font-bold text-yellow-500 uppercase tracking-widest mb-4">Format Pertandingan</label>
+                    <div class="space-y-4">
+                        <select id="bracketSize" class="w-full bg-slate-900 border border-white/10 p-4 rounded-2xl text-white appearance-none cursor-pointer focus:ring-2 focus:ring-yellow-500 text-sm font-semibold">
+                            <option value="4">Semi Final (4 Tim)</option>
+                            <option value="8" selected>Perempat Final (8 Tim)</option>
+                            <option value="16">Babak 16 Besar (16 Tim)</option>
+                            <option value="32">Penyisihan Nasional (32 Tim)</option>
+                            <option value="64">Grand Tournament (64 Tim)</option>
+                            <option value="128">Ultimate World Cup (128 Tim)</option>
+                        </select>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <button onclick="generateBracket(false)" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-4 rounded-2xl transition-all border border-white/10 uppercase text-[10px] tracking-widest">
+                                Buat Bagan
+                            </button>
+                            <button onclick="generateBracket(true)" class="bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold py-4 rounded-2xl transition-all shadow-lg shadow-yellow-500/30 uppercase text-[10px] tracking-widest">
+                                Acak & Buat
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tournament Visual Area -->
+        <div class="glass rounded-[3rem] overflow-hidden border border-white/10 shadow-inner">
+            <div class="p-6 border-b border-white/10 flex justify-between items-center bg-white/5">
+                <div class="flex items-center gap-4">
+                    <div class="px-3 py-1 bg-yellow-500/20 rounded-full border border-yellow-500/30">
+                        <span class="text-[9px] font-black text-yellow-500 uppercase tracking-tighter">Live Arena</span>
+                    </div>
+                    <span class="text-xs font-medium text-slate-400">Klik nama tim untuk meloloskan. Gunakan kotak skor untuk mencatat hasil.</span>
+                </div>
+                <button onclick="resetBracket()" class="text-[9px] text-red-400 hover:text-red-300 font-bold uppercase tracking-[0.2em] bg-red-500/10 px-6 py-2 rounded-full border border-red-500/20 transition-all">Reset Match</button>
+            </div>
+            
+            <div id="bracketDisplay" class="bracket-scroll-container">
+                <div class="w-full text-center py-40">
+                    <p class="text-slate-600 font-medium uppercase tracking-[0.3em] text-sm">Menunggu Input Data Pertandingan...</p>
+                </div>
+            </div>
+        </div>
+        
+        <footer class="mt-16 text-center">
+            <div class="flex justify-center gap-8 text-slate-600 text-[10px] uppercase tracking-[0.3em] font-bold">
+                <span>FIFA Standards</span>
+                <span>Elite Engine 2.5</span>
+                <span>Pro Management</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        let tournamentData = [];
+
+        function updateLineNumbers() {
+            const textarea = document.getElementById('participantsInput');
+            const lineNumbers = document.getElementById('lineNumbers');
+            const lines = textarea.value.split('\n');
+            let numbersHtml = '';
+            for (let i = 1; i <= Math.max(lines.length, 1); i++) {
+                numbersHtml += i + '<br>';
+            }
+            lineNumbers.innerHTML = numbersHtml;
+        }
+
+        function syncScroll() {
+            const textarea = document.getElementById('participantsInput');
+            const lineNumbers = document.getElementById('lineNumbers');
+            lineNumbers.scrollTop = textarea.scrollTop;
+        }
+
+        function generateBracket(shouldRandomize) {
+            const input = document.getElementById('participantsInput').value;
+            const size = parseInt(document.getElementById('bracketSize').value);
+            let names = input.split('\n').map(n => n.trim()).filter(n => n !== "");
+
+            if (shouldRandomize) {
+                names = names.sort(() => Math.random() - 0.5);
+            }
+
+            const roundsCount = Math.log2(size);
+            tournamentData = [];
+
+            // Ronde Pertama
+            const round1 = [];
+            for (let i = 0; i < size / 2; i++) {
+                round1.push({
+                    p1: names[i * 2] || '',
+                    p2: names[i * 2 + 1] || '',
+                    s1: '0',
+                    s2: '0',
+                    winner: null
+                });
+            }
+            tournamentData.push(round1);
+
+            // Ronde-ronde berikutnya
+            for (let r = 1; r < roundsCount; r++) {
+                const roundMatches = size / Math.pow(2, r + 1);
+                const round = [];
+                for (let i = 0; i < roundMatches; i++) {
+                    round.push({ p1: '', p2: '', s1: '0', s2: '0', winner: null });
+                }
+                tournamentData.push(round);
+            }
+
+            // Slot Juara
+            tournamentData.push([{ winnerName: null }]);
+
+            renderBracket();
+        }
+
+        function renderBracket() {
+            const container = document.getElementById('bracketDisplay');
+            container.innerHTML = '';
+
+            if (tournamentData.length === 0) return;
+
+            tournamentData.forEach((round, rIndex) => {
+                const roundDiv = document.createElement('div');
+                roundDiv.className = 'round';
+                
+                const roundTitle = document.createElement('div');
+                roundTitle.className = 'text-center text-[11px] font-black uppercase text-slate-500 tracking-[0.4em] mb-12';
+                
+                let titleText = `Ronde ${rIndex + 1}`;
+                if (rIndex === tournamentData.length - 2) titleText = 'Semi Final Match';
+                if (rIndex === tournamentData.length - 1) titleText = 'The Ultimate Champion';
+                if (tournamentData.length >= 4 && rIndex === tournamentData.length - 3) titleText = 'Quarter Final';
+                
+                roundTitle.innerText = titleText;
+                roundDiv.appendChild(roundTitle);
+
+                round.forEach((match, mIndex) => {
+                    const matchDiv = document.createElement('div');
+                    matchDiv.className = 'matchup';
+
+                    if (rIndex < tournamentData.length - 1) {
+                        matchDiv.appendChild(createParticipantElement(match.p1, match.s1, rIndex, mIndex, 1, match.winner === 1));
+                        matchDiv.appendChild(createParticipantElement(match.p2, match.s2, rIndex, mIndex, 2, match.winner === 2));
+                    } else {
+                        const winnerDiv = document.createElement('div');
+                        winnerDiv.className = `participant champion-box rounded-2xl text-center justify-center font-bold text-2xl p-10`;
+                        winnerDiv.innerHTML = `
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] mb-2 text-slate-900/60 font-black tracking-widest">CHAMPION</span>
+                                <span>${match.winnerName ? '🏆 ' + match.winnerName : '???'}</span>
+                            </div>
+                        `;
+                        matchDiv.appendChild(winnerDiv);
+                    }
+                    roundDiv.appendChild(matchDiv);
+                });
+                container.appendChild(roundDiv);
+            });
+        }
+
+        function createParticipantElement(name, score, rIndex, mIndex, pNumber, isWinner) {
+            const div = document.createElement('div');
+            div.className = `participant group ${isWinner ? 'winner' : ''}`;
+            
+            const content = document.createElement('div');
+            content.className = "flex items-center justify-between w-full";
+            
+            // Nama Tim
+            const leftPart = document.createElement('div');
+            leftPart.className = "flex items-center gap-2 flex-grow overflow-hidden";
+            if (isWinner) leftPart.innerHTML += `<span class="text-sm">⚽</span>`;
+            
+            const nameInput = document.createElement('input');
+            nameInput.className = "participant-name-input";
+            nameInput.value = name;
+            nameInput.placeholder = "...";
+            nameInput.onchange = (e) => updateName(e.target.value, rIndex, mIndex, pNumber);
+            leftPart.appendChild(nameInput);
+
+            // Kotak Skor
+            const scoreBox = document.createElement('div');
+            scoreBox.className = "score-box";
+            const scoreInput = document.createElement('input');
+            scoreInput.type = "text";
+            scoreInput.value = score;
+            scoreInput.onchange = (e) => updateScore(e.target.value, rIndex, mIndex, pNumber);
+            scoreBox.appendChild(scoreInput);
+
+            // Ikon Advance
+            const arrow = document.createElement('div');
+            arrow.className = "advance-icon";
+            arrow.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>`;
+
+            content.appendChild(leftPart);
+            content.appendChild(scoreBox);
+            content.appendChild(arrow);
+            div.appendChild(content);
+            
+            div.onclick = (e) => {
+                if(e.target.tagName === 'INPUT') return;
+                advanceWinner(rIndex, mIndex, pNumber);
+            };
+
+            return div;
+        }
+
+        function updateName(newName, rIndex, mIndex, pNumber) {
+            if (pNumber === 1) tournamentData[rIndex][mIndex].p1 = newName;
+            else tournamentData[rIndex][mIndex].p2 = newName;
+            
+            if (tournamentData[rIndex][mIndex].winner === pNumber) {
+                advanceWinner(rIndex, mIndex, pNumber);
+            }
+        }
+
+        function updateScore(newScore, rIndex, mIndex, pNumber) {
+            if (pNumber === 1) tournamentData[rIndex][mIndex].s1 = newScore;
+            else tournamentData[rIndex][mIndex].s2 = newScore;
+        }
+
+        function advanceWinner(rIndex, mIndex, pNumber) {
+            const currentMatch = tournamentData[rIndex][mIndex];
+            const winnerName = pNumber === 1 ? currentMatch.p1 : currentMatch.p2;
+            if (!winnerName) return;
+
+            currentMatch.winner = pNumber;
+            const nextRoundIndex = rIndex + 1;
+            const nextMatchIndex = Math.floor(mIndex / 2);
+            const nextSlotPosition = mIndex % 2 === 0 ? 'p1' : 'p2';
+
+            if (nextRoundIndex < tournamentData.length - 1) {
+                tournamentData[nextRoundIndex][nextMatchIndex][nextSlotPosition] = winnerName;
+                clearPathAhead(nextRoundIndex, nextMatchIndex, nextSlotPosition);
+            } else if (nextRoundIndex === tournamentData.length - 1) {
+                tournamentData[nextRoundIndex][0].winnerName = winnerName;
+            }
+            renderBracket();
+        }
+
+        function clearPathAhead(rIdx, mIdx, pos) {
+            let currentR = rIdx;
+            let currentM = mIdx;
+            while (currentR < tournamentData.length - 1) {
+                const match = tournamentData[currentR][currentM];
+                match.winner = null; 
+                const nextR = currentR + 1;
+                const nextM = Math.floor(currentM / 2);
+                const nextP = currentM % 2 === 0 ? 'p1' : 'p2';
+                if (nextR < tournamentData.length - 1) {
+                    tournamentData[nextR][nextM][nextP] = "";
+                } else {
+                    tournamentData[nextR][0].winnerName = null;
+                }
+                currentR = nextR;
+                currentM = nextM;
+            }
+        }
+
+        function resetBracket() {
+            if (tournamentData.length === 0) return;
+            for (let r = 0; r < tournamentData.length; r++) {
+                tournamentData[r].forEach(m => {
+                    m.winner = null;
+                    m.s1 = '0'; m.s2 = '0';
+                    if (r > 0) { m.p1 = ''; m.p2 = ''; m.winnerName = null; }
+                });
+            }
+            renderBracket();
+        }
+
+        window.onload = updateLineNumbers;
+    </script>
+</body>
+</html>
